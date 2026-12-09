@@ -55,8 +55,6 @@ prost = { workspace = true }
 
 # logging standard in rust
 log = "0.4"
-# optimized concurrent map
-dashmap = "5.5"
 # just regex package
 regex = { version = "1.10", optional = true }
 regex-lite = { version = "0.1", optional = true }
