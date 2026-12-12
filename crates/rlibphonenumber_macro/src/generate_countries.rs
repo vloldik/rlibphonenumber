@@ -190,9 +190,9 @@ pub fn countries_enum(name: TokenStream) -> TokenStream {
                 match self {
                     InvalidRegionError::InvalidCharacter(c) => {
                         write!(
-                            f, 
+                            f,
                             "Invalid characters in region code, only ASCII letters expected. Got: '{}' and '{}'", 
-                            ::core::ascii::escape_default(c[0]), 
+                            ::core::ascii::escape_default(c[0]),
                             ::core::ascii::escape_default(c[1])
                         )
                     }
