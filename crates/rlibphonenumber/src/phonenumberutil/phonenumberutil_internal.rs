@@ -965,7 +965,8 @@ impl PhoneNumberUtilInternal {
     ) -> RegexResult<PhoneNumberType> {
         if !self.is_number_matching_desc(national_number, &metadata.general_desc)? {
             trace!(
-                "Number '{national_number}' type unknown - doesn't match general national number pattern"
+                "Number (len={}) type unknown - doesn't match general national number pattern",
+                national_number.len()
             );
             return Ok(PhoneNumberType::Unknown);
         }
@@ -974,8 +975,8 @@ impl PhoneNumberUtilInternal {
                 $(
                 if self.is_number_matching_desc(national_number, &metadata.$pat_name)? {
                     trace!(
-                        concat!("Number '{}' is a ", $desc, " number.",),
-                        national_number
+                        concat!("Number (len={}) is a ", $desc, " number.",),
+                        national_number.len()
                     );
                     return Ok($enum);
                 }
@@ -998,18 +999,23 @@ impl PhoneNumberUtilInternal {
         if is_fixed_line {
             if metadata.original.same_mobile_and_fixed_line_pattern() {
                 trace!(
-                    "Number '{national_number}': fixed-line and mobile patterns equal,\
-                 number is fixed-line or mobile"
+                    "Number (len={}): fixed-line and mobile patterns equal,\
+                 number is fixed-line or mobile",
+                    national_number.len()
                 );
                 return Ok(PhoneNumberType::FixedLineOrMobile);
             } else if self.is_number_matching_desc(national_number, &metadata.mobile)? {
                 trace!(
-                    "Number '{national_number}': Fixed-line and mobile patterns differ, but number is \
-                        still fixed-line or mobile"
+                    "Number (len={}): Fixed-line and mobile patterns differ, but number is \
+                        still fixed-line or mobile",
+                    national_number.len()
                 );
                 return Ok(PhoneNumberType::FixedLineOrMobile);
             }
-            trace!("Number '{national_number}' is a fixed line number.");
+            trace!(
+                "Number (len={}) is a fixed line number.",
+                national_number.len()
+            );
             return Ok(PhoneNumberType::FixedLine);
         }
         // Otherwise, test to see if the number is mobile. Only do this if certain
@@ -1017,11 +1023,12 @@ impl PhoneNumberUtilInternal {
         if !metadata.original.same_mobile_and_fixed_line_pattern()
             && self.is_number_matching_desc(national_number, &metadata.mobile)?
         {
-            trace!("Number '{national_number}' is a mobile number.");
+            trace!("Number (len={}) is a mobile number.", national_number.len());
             return Ok(PhoneNumberType::Mobile);
         }
         trace!(
-            "Number'{national_number}' type unknown - doesn\'t match any specific number type pattern."
+            "Number (len={}) type unknown - doesn\'t match any specific number type pattern.",
+            national_number.len()
         );
         Ok(PhoneNumberType::Unknown)
     }
@@ -1588,7 +1595,10 @@ impl PhoneNumberUtilInternal {
             let phone_context =
                 Self::extract_phone_context(number_to_parse, index_of_phone_context);
             if !self.is_phone_context_valid(phone_context) {
-                trace!("The phone-context value for phone number {number_to_parse} is invalid.");
+                trace!(
+                    "The phone-context value for phone number (len={}) is invalid.",
+                    number_to_parse.len()
+                );
                 return Err(NotANumberError::InvalidPhoneContext.into());
             }
             // If the phone context contains a phone number prefix, we need to capture
@@ -1760,8 +1770,9 @@ impl PhoneNumberUtilInternal {
 
             Err(err) => {
                 trace!(
-                    "Error occurred while parsing given number: {}: {:?}",
-                    phone_number, err
+                    "Error occurred while parsing given number (len={}): {:?}",
+                    phone_number.len(),
+                    err
                 );
                 false
             }
@@ -1838,7 +1849,10 @@ impl PhoneNumberUtilInternal {
     ) -> ParseResult<PhoneNumber> {
         let national_number = self.build_national_number_for_parsing(number_to_parse)?;
         if !self.is_viable_phone_number(&national_number) {
-            trace!("The string supplied did not seem to be a phone number '{national_number}'.");
+            trace!(
+                "The string supplied did not seem to be a phone number (len={}).",
+                national_number.len()
+            );
             return Err(
                 ParseError::NotANumber(NotANumberError::NotMatchedValidNumberPattern).into(),
             );
@@ -1912,8 +1926,8 @@ impl PhoneNumberUtilInternal {
         }
         if normalized_national_number.len() < MIN_LENGTH_FOR_NSN {
             trace!(
-                "The string supplied is too short to be a phone number '{}'.",
-                normalized_national_number
+                "The string supplied is too short to be a phone number (len={}).",
+                normalized_national_number.len()
             );
             return Err(ParseError::TooShortNsn.into());
         }
@@ -1959,15 +1973,15 @@ impl PhoneNumberUtilInternal {
         let normalized_national_number_length = normalized_national_number.len();
         if normalized_national_number_length < MIN_LENGTH_FOR_NSN {
             trace!(
-                "The string supplied is too short to be a phone number: '{}'.",
-                normalized_national_number
+                "The string supplied is too short to be a phone number (len={}).",
+                normalized_national_number_length
             );
             return Err(ParseError::TooShortNsn.into());
         }
         if normalized_national_number_length > MAX_LENGTH_FOR_NSN {
             trace!(
-                "The string supplied is too long to be a phone number: '{}'.",
-                normalized_national_number
+                "The string supplied is too long to be a phone number (len={}).",
+                normalized_national_number_length
             );
             return Err(ParseError::TooLongNsn.into());
         }
@@ -2108,9 +2122,9 @@ impl PhoneNumberUtilInternal {
         ) {
             if national_number.len() <= MIN_LENGTH_FOR_NSN {
                 trace!(
-                    "Phone number {} had an IDD, but after this was not \
+                    "Phone number (len={}) had an IDD, but after this was not \
                 long enough to be a viable phone number.",
-                    national_number
+                    national_number.len()
                 );
                 return Err(ParseError::TooShortAfterIdd.into());
             }
@@ -2131,8 +2145,9 @@ impl PhoneNumberUtilInternal {
             let mut buf = itoa::Buffer::new();
             let default_country_code_string = buf.format(default_country_code);
             trace!(
-                "Possible country calling code for number '{}': {}",
-                national_number, default_country_code_string
+                "Possible country calling code for number (len={}): {}",
+                national_number.len(),
+                default_country_code_string
             );
             if let Some(potential_national_number) =
                 national_number.strip_prefix(default_country_code_string)
@@ -2146,8 +2161,8 @@ impl PhoneNumberUtilInternal {
                     .map_err(|err| err.translate_internal())?;
 
                 trace!(
-                    "Number without country calling code prefix: {}",
-                    potential_national_number
+                    "Number without country calling code prefix (len={})",
+                    potential_national_number.len()
                 );
                 // If the number was not valid before but is valid now, or if it was too
                 // long before, we consider the number with the country code stripped to
@@ -2757,8 +2772,8 @@ impl PhoneNumberUtilInternal {
             return Ok((replaced_number, carrier_code_temp));
         } else if let Some(matched) = captures.and_then(|c| c.get(0)) {
             trace!(
-                "Parsed the first digits as a national prefix for number '{}'.",
-                phone_number
+                "Parsed the first digits as a national prefix for number (len={}).",
+                phone_number.len()
             );
             // If captured_part_of_prefix is empty, this implies nothing was captured by
             // the capturing groups in possible_national_prefix; therefore, no
@@ -2774,8 +2789,8 @@ impl PhoneNumberUtilInternal {
             return Ok((stripped_number.into(), carrier_code_temp));
         }
         trace!(
-            "The first digits did not match the national prefix for number '{}' ({}).",
-            phone_number,
+            "The first digits did not match the national prefix for number (len={}) ({}).",
+            phone_number.len(),
             possible_national_prefix_pattern.as_str(),
         );
         Ok((phone_number.into(), None))

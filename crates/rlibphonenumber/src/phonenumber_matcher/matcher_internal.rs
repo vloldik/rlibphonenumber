@@ -296,7 +296,7 @@ impl<'a, U: AsOriginal<PhoneNumberUtilInternal>, T: Deref<Target = U>>
             };
             let start = m.start();
             let mut candidate = m.as_str();
-            trace!("Found candidate: {candidate}, {start}");
+            trace!("Found candidate: offset={start}, len={}", candidate.len());
 
             // Check for extra numbers at the end.
             // TODO: This is the place to start when trying to support
@@ -311,7 +311,10 @@ impl<'a, U: AsOriginal<PhoneNumberUtilInternal>, T: Deref<Target = U>>
                 .map(|c| c.as_str())
                 .unwrap_or(candidate);
 
-            trace!("Stripped candidate: {candidate}, {start}");
+            trace!(
+                "Stripped candidate: offset={start}, len={}",
+                candidate.len()
+            );
 
             let extract_match = self.extract_match(candidate, start)?;
             if let Some(result) = extract_match {
@@ -394,7 +397,7 @@ impl<'a, U: AsOriginal<PhoneNumberUtilInternal>, T: Deref<Target = U>>
                     Some(m) => m,
                     None => break,
                 };
-                trace!("Found group {}", group_m.as_str());
+                trace!("Found group (len={})", group_m.as_str().len());
 
                 if is_first_match {
                     // We should handle any group before this one too.
@@ -403,7 +406,7 @@ impl<'a, U: AsOriginal<PhoneNumberUtilInternal>, T: Deref<Target = U>>
                     if let Some(result) = self.parse_and_verify(before, offset)? {
                         return Ok(Some(result));
                     }
-                    trace!("Parsed before: {}", before);
+                    trace!("Parsed before (len={})", before.len());
                     self.decrement_tries();
                     is_first_match = false;
                 }
@@ -416,7 +419,7 @@ impl<'a, U: AsOriginal<PhoneNumberUtilInternal>, T: Deref<Target = U>>
 
                 let group = group1.trim_end_matches(is_unwanted_end_char);
 
-                trace!("Found group: {}", group);
+                trace!("Found group (len={})", group.len());
                 let group_offset =
                     offset + (group1.as_ptr() as usize - candidate.as_ptr() as usize);
 
@@ -523,7 +526,10 @@ impl<'a, U: AsOriginal<PhoneNumberUtilInternal>, T: Deref<Target = U>>
             number.country_code_source = None;
             return Ok(Some(PhoneNumberMatch::new(offset, candidate, number)));
         }
-        trace!("Failed to verify leniency for number, {candidate}");
+        trace!(
+            "Failed to verify leniency for number (len={})",
+            candidate.len()
+        );
 
         Ok(None)
     }
@@ -971,7 +977,8 @@ impl<'a, U: AsOriginal<PhoneNumberUtilInternal>, T: Deref<Target = U>>
         candidate: &str,
     ) -> Result<bool, InternalError<Infallible>> {
         trace!(
-            "IS POSSIBLE {candidate}, {:?}",
+            "IS POSSIBLE (len={}), {:?}",
+            candidate.len(),
             self.phone_util()
                 .is_possible_number_with_reason(phone_number)
         );
