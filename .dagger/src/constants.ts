@@ -23,7 +23,6 @@ export const COPYRIGHT_HEADER = `\
 
 export const RUST_MODULE_CONTENT = `\
 ${COPYRIGHT_HEADER}
-
 #[cfg(feature = "builtin_metadata")]
 mod alternate_formats;
 
