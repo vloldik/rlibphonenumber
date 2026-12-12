@@ -1609,8 +1609,18 @@ impl PhoneNumberUtilInternal {
             let index_of_national_number = index_of_rfc_prefix.map_or(0, |index_of_rfc_prefix| {
                 index_of_rfc_prefix + RFC3966_PREFIX.len()
             });
-            national_number
-                .push_str(&number_to_parse[index_of_national_number..index_of_phone_context]);
+
+            let Some(national_part) =
+                number_to_parse.get(index_of_national_number..index_of_phone_context)
+            else {
+                trace!(
+                    "The tel: prefix appears after phone-context in number (len={}).",
+                    number_to_parse.len()
+                );
+                return Err(NotANumberError::InvalidPhoneContext.into());
+            };
+
+            national_number.push_str(national_part);
         } else {
             // Extract a possible number from the string passed in (this strips leading
             // characters that could not be the start of a phone number.)

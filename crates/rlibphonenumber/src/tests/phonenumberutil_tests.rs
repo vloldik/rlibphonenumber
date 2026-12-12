@@ -4721,3 +4721,43 @@ fn is_alpha_number() {
     assert!(!phone_util.is_alpha_number("1800 123-1234"));
     assert!(!phone_util.is_alpha_number("1 six-flags"));
 }
+
+#[test]
+fn test_parse_handles_phone_context_before_tel_prefix_without_panic() {
+    let phone_util = get_phone_util();
+
+    // Cases from the issue where `;phone-context=` starts at offset 0 before `tel:`.
+    let result = phone_util.parse(";phone-context=+1;tel:6045550123", Some(Region::CA));
+    assert!(result.is_err());
+
+    let result = phone_util.parse(";phone-context=+16045550123;tel:604", Some(Region::CA));
+    assert!(result.is_err());
+
+    // Non-zero offset before `;phone-context=` (catches naive `offset == 0` checks).
+    let result = phone_util.parse("5;phone-context=+1;tel:x", Some(Region::CA));
+    assert!(result.is_err());
+
+    let result = phone_util.parse("5;phone-context=+1;tel:604", Some(Region::US));
+    assert!(result.is_err());
+
+    // Multi-byte UTF-8 before `;phone-context=`.
+    let result = phone_util.parse("ФФЫЫ;phone-context=+1;tel:604", Some(Region::CA));
+    assert!(result.is_err());
+
+    // Boundary cases with empty national number or trailing `tel:`.
+    let result = phone_util.parse("tel:;phone-context=+1", Some(Region::US));
+    assert!(result.is_err());
+
+    let result = phone_util.parse(";phone-context=+1;tel:", Some(Region::CA));
+    assert!(result.is_err());
+
+    // Valid RFC 3966 number with `tel:` before `;phone-context=` should still parse.
+    let mut us_number = PhoneNumber::default();
+    us_number.country_code = 1;
+    us_number.national_number = 6502530000;
+
+    let test_number = phone_util
+        .parse("tel:6502530000;phone-context=+1", Some(Region::US))
+        .unwrap();
+    assert_eq!(us_number, test_number);
+}
