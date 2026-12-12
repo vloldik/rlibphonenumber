@@ -4,9 +4,8 @@
         "dockerfile": "Dockerfile"
     },
     "features": {
-        "ghcr.io/devcontainers/features/docker-in-docker:2": {
-            "version": "latest",
-            "enableNonRootDocker": true,
+        "ghcr.io/devcontainers/features/docker-in-docker:4": {
+            "iptablesSwitchAtRuntime": true,
             "moby": false
         }
     },
@@ -17,7 +16,8 @@
     "mounts": [
         "type=volume,source=dind-var-lib-docker,target=/var/lib/docker"
     ],
-    "postCreateCommand": "sudo /usr/local/share/docker-init.sh && echo '{}' > ~/.docker/config.json || true && echo 'alias dagger=\"env -u GIT_ASKPASS -u SSH_ASKPASS -u SSH_AUTH_SOCK dagger\"' >> ~/.bashrc && source ~/.bashrc",
+    "postCreateCommand": "mkdir -p ~/.docker && echo '{}' > ~/.docker/config.json && (grep -q 'alias dagger=' ~/.bashrc || echo 'alias dagger=\"env -u GIT_ASKPASS -u SSH_ASKPASS -u SSH_AUTH_SOCK dagger\"' >> ~/.bashrc)",
+    "postStartCommand": "docker info >/dev/null 2>&1 || sudo /usr/local/share/docker-init.sh",
     "customizations": {
         "vscode": {
             "settings": {
