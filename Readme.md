@@ -10,7 +10,7 @@
 A zero-allocation, high-performance Rust port of Google's `libphonenumber` library for parsing, formatting, extracting, and validating international phone numbers. 
 
 **Used metadata version:** `v9.0.45`  
-**Package version:** `2.2.18`<br>
+**Package version:** `2.2.19`<br>
 **Base libphonenumber:** `9.0.8`  
 **Min supported Rust version:** `1.88.0`
 
