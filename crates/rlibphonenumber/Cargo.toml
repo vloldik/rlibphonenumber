@@ -1,6 +1,6 @@
 [package]
 name = "rlibphonenumber"
-version = "2.2.18"
+version = "2.2.19"
 edition = "2024"
 
 rust-version = "1.88"
