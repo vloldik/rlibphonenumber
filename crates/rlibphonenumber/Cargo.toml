@@ -78,7 +78,6 @@ rustc-hash = { version = "2.1" }
 digest = { version = "0.11", optional = true }
 
 [build-dependencies]
-thiserror = "1.0"
 prost-build = "0.14"
 # Pure-Rust protobuf compiler so building this crate does NOT require a system
 # `protoc` binary. Gated behind the (default) `protox` feature; when disabled
