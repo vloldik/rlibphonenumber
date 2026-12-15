@@ -34,8 +34,8 @@ pub use generated::proto::{
 };
 pub use phonenumberutil::helper_functions::get_national_significant_number_owned;
 
-#[cfg(feature = "global_static")]
 mod phone_ext;
+
 #[cfg(feature = "global_static")]
 pub use crate::phonenumberutil::PHONE_NUMBER_UTIL;
 
