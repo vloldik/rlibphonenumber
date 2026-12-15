@@ -268,19 +268,19 @@ impl PhoneNumberRegExpsAndMappings {
             separator_pattern_anchor_start: Regex::new(&format!("^[{}]+", VALID_PUNCTUATION))
                 .unwrap(),
             separator_pattern: Regex::new(&format!("[{}]+", VALID_PUNCTUATION)).unwrap(),
-            extn_pattern: Regex::new(&format!("(?i)(?:{})$", &extn_patterns_for_parsing)).unwrap(),
+            extn_pattern: Regex::new(&format!("(?i)(?:{})$", extn_patterns_for_parsing)).unwrap(),
             valid_phone_number_pattern_fullmatch: Regex::new(&format!(
                 "(?i)^(?:{})(?:{})?$",
-                &valid_phone_number, &extn_patterns_for_parsing
+                valid_phone_number, extn_patterns_for_parsing
             ))
             .unwrap(),
             valid_alpha_phone_pattern_fullmatch: Regex::new("^(?:.*?[A-Za-z]){3}.*$").unwrap(),
             first_group_capturing_pattern: Regex::new("(\\$\\d)").unwrap(),
             carrier_code_pattern: Regex::new("\\$CC").unwrap(),
-            plus_chars_pattern_start: Regex::new(&format!("^[{}]+", &PLUS_CHARS)).unwrap(),
+            plus_chars_pattern_start: Regex::new(&format!("^[{}]+", PLUS_CHARS)).unwrap(),
             rfc3966_global_number_digits_pattern_fullmatch: Regex::new(&format!(
                 "^\\{}{}*[{}]{}*$",
-                PLUS_SIGN, &rfc3966_phone_digit, DIGITS, rfc3966_phone_digit
+                PLUS_SIGN, rfc3966_phone_digit, DIGITS, rfc3966_phone_digit
             ))
             .unwrap(),
             rfc3966_domainname_pattern_fullmatch: Regex::new(&format!(
