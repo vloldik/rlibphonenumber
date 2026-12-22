@@ -706,6 +706,8 @@ mod tests {
             NumberTest::new("(0)3 0 -3 2 23 12 34", Region::DE),
             NumberTest::new("0 3 0 -3 2 23 12 34", Region::DE),
             NumberTest::new("+52 332 123 23 23", Region::MX),
+            // The second group (3661) is split.
+            NumberTest::new("0236 618300", Region::IT),
         ]
     }
 
@@ -718,6 +720,8 @@ mod tests {
             NumberTest::new("(0)900-1 123123", Region::DE),
             NumberTest::new("0 900-1 123123", Region::DE),
             NumberTest::new("+33 3 34 2312", Region::FR),
+            // Italy has no national prefix, so digits may directly follow the first group.
+            NumberTest::new("023661 8300", Region::IT),
         ]
     }
 
