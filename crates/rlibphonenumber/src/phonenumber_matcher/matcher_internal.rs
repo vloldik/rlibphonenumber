@@ -632,7 +632,7 @@ impl<'a, U: AsOriginal<PhoneNumberUtilInternal>, T: Deref<Target = U>>
                 if self
                     .phone_util()
                     .get_ndd_prefix_for_region(region, true)
-                    .is_some()
+                    .is_some_and(|prefix| !prefix.is_empty())
                 {
                     let next_is_digit = normalized_candidate[from_index..]
                         .chars()
