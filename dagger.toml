@@ -1,0 +1,12 @@
+[modules.rlibphonenumber]
+source = ".dagger"
+main = true
+
+[modules.dagger-typescript-sdk]
+source = "github.com/dagger/typescript-sdk"
+
+[sdks.typescript]
+module = "dagger-typescript-sdk"
+
+[sdks.typescript.scopes.".dagger"]
+is-module = true

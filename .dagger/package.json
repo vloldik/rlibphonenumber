@@ -1,3 +1,14 @@
 {
-  "type": "module"
-,"dependencies":{"typescript":"5.9.3"}}
+  "type": "module",
+  "dependencies": {
+    "@dagger.io/connect": "1.0.0-beta.5",
+    "@dagger.io/core": ">=1.0.0 <1.0.1",
+    "@dagger.io/module": "1.0.0-beta.5",
+    "@dagger.io/session": "1.0.0-beta.5",
+    "@dagger.io/telemetry": "1.0.0-beta.5",
+    "typescript": "5.9.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24"
+  }
+}

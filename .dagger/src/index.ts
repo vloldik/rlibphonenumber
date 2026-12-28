@@ -2,11 +2,14 @@ import {
     dag,
     Container,
     Directory,
+} from "@dagger.io/core"
+import {
     object,
     func,
     argument,
-} from "@dagger.io/dagger"
-import { LOCK_FILE, RE2_DEFAULT, RUST_IMAGE, RUST_MODULE_CONTENT } from "./constants"
+} from "@dagger.io/module"
+
+import { ALPINE_IMAGE, LOCK_FILE, RE2_DEFAULT, RUST_IMAGE, RUST_MODULE_CONTENT } from "./constants"
 
 @object()
 export class Rlibphonenumber {
@@ -249,8 +252,7 @@ export class Rlibphonenumber {
     private async resolveTag(tag: string): Promise<string> {
         if (tag !== "latest-supported") return tag
 
-        const refs = await dag.container()
-            .from("alpine/git")
+        const refs = await this.alpineGit()
             .withExec(["git", "ls-remote", "--tags",
                 "https://github.com/google/libphonenumber.git",
             ])
@@ -269,8 +271,7 @@ export class Rlibphonenumber {
         source: Directory,
         tag: string,
     ): Promise<Directory> {
-        const resources = dag.container()
-            .from("alpine/git")
+        const resources = this.alpineGit()
             .withExec(["git", "clone", "--depth", "1", "--branch", tag,
                 "https://github.com/google/libphonenumber.git", "/libphonenumber",
             ])
@@ -311,6 +312,12 @@ export class Rlibphonenumber {
                 "cp resources/PhoneNumberMetadata.xml crates/rlibphonenumber_macro/resources/",
             ])
 
+    }
+
+    private alpineGit(): Container {
+        return dag.container()
+            .from(ALPINE_IMAGE) // "alpine:3.25"
+            .withExec(["apk", "add", "--no-cache", "git"])
     }
 
     private callCliGenerate(

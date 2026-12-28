@@ -1,0 +1,5 @@
+name = "rlibphonenumber"
+
+[entrypoint]
+kind = "dang"
+source = "./entrypoint"
