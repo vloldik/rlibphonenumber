@@ -7,4 +7,5 @@
 ["","git-sha",["github.com/dagger/sdk-helpers","refs/tags/v1.0.16"],"c28ce7c751e8f6b21d9f1a7fd71efe856c146c6b"]
 ["","git-sha",["github.com/dagger/typescript-sdk","refs/tags/v1.10.0"],"368d7a0adfc850ace2288e6540035b2fb83ad4b5"]
 ["","oci-sha",["docker.io/library/alpine:3.25"],"sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e"]
+["","oci-sha",["docker.io/library/rust:1.97.0-trixie"],"sha256:b92b8c8574f8f3b207fcb0912fb3e2de4041580b5934d90312d53938c9a038a9"]
 ["","vanity-url",["https://dagger.io/sdk/helpers"],"https://github.com/dagger/sdk-helpers"]
