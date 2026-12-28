@@ -1,56 +1,125 @@
 name: Publish to Crates.io
 
 on:
-    push:
-        branches:
-            - master
-    workflow_dispatch:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
 
-permissions:
-    contents: write
+permissions: {}
+
+concurrency:
+  group: publish-crates-io
+  cancel-in-progress: false
 
 jobs:
-    publish:
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v4
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
-            - name: Set up Rust
-              uses: dtolnay/rust-toolchain@1.90.0
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@1.90.0
 
-            - name: Install protoc (apt)
-              run: |
-                sudo apt-get update
-                sudo apt-get install -y protobuf-compiler
+      - name: Install protoc (apt)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends protobuf-compiler
 
-            - name: Run Tests (Standard Regex)
-              run: cargo test -p rlibphonenumber --no-default-features --features
-                  "regex,global_static"
+      - name: Run Tests (Standard Regex)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked -p rlibphonenumber --no-default-features --features "regex,global_static"
 
-            - name: Run Tests (Lite Regex)
-              run: cargo test -p rlibphonenumber --no-default-features --features
-                  "lite,global_static"
+      - name: Run Tests (Lite Regex)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked -p rlibphonenumber --no-default-features --features "lite,global_static"
 
-            - name: Make publish script executable
-              run: chmod +x tools/scripts/publish_if_changed.sh
+      - name: Run Dagger Tests (30s fuzzing per variant)
+        uses: dagger/dagger-for-github@v8.4.1
+        with:
+          version: "v1.0.0"
+          call: test --source . --fuzz-time 30
 
-            - name: Publish rlibphonenumber_macro (if changed)
-              id: pub_macro
-              env:
-                  CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-              run: ./tools/scripts/publish_if_changed.sh rlibphonenumber_macro
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-            - name: Publish rlibphonenumber (if changed)
-              id: pub_main
-              env:
-                  CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-              run: ./tools/scripts/publish_if_changed.sh rlibphonenumber
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@1.90.0
 
-            - name: Create GitHub Release
-              if: steps.pub_main.outputs.published == 'true'
-              uses: softprops/action-gh-release@v2
-              with:
-                  tag_name: v${{ steps.pub_main.outputs.version }}
-                  name: Release v${{ steps.pub_main.outputs.version }}
-                  generate_release_notes: true
+      - name: Install protoc (apt)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends protobuf-compiler
+
+      - name: Make publish script executable
+        run: chmod +x tools/scripts/publish_if_changed.sh
+
+      - name: Publish rlibphonenumber_macro (if changed)
+        id: pub_macro
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: ./tools/scripts/publish_if_changed.sh rlibphonenumber_macro
+
+      - name: Publish rlibphonenumber (if changed)
+        id: pub_main
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: ./tools/scripts/publish_if_changed.sh rlibphonenumber
+
+      - name: Validate release version
+        if: steps.pub_main.outputs.published == 'true'
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ steps.pub_main.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Error: Invalid semver version '$RELEASE_VERSION'"
+            exit 1
+          fi
+
+      - name: Generate release notes with git-cliff
+        id: cliff
+        if: steps.pub_main.outputs.published == 'true'
+        uses: orhun/git-cliff-action@v4.9.1
+        with:
+          config: cliff.toml
+          args: --unreleased --no-exec --strip header --tag-pattern ^v[0-9] --tag v${{ steps.pub_main.outputs.version }}
+        env:
+          OUTPUT: release-notes.md
+
+      - name: Create GitHub Release
+        if: steps.pub_main.outputs.published == 'true'
+        uses: softprops/action-gh-release@v3.1.1
+        env:
+          RELEASE_VERSION: ${{ steps.pub_main.outputs.version }}
+        with:
+          tag_name: v${{ env.RELEASE_VERSION }}
+          name: Release v${{ env.RELEASE_VERSION }}
+          target_commitish: ${{ github.sha }}
+          body_path: ${{ steps.cliff.outputs.changelog }}
+          generate_release_notes: false

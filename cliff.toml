@@ -1,0 +1,35 @@
+[changelog]
+header = ""
+body = """
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim | upper_first }}
+{% for commit in commits %}
+- {% if commit.breaking %}[**breaking**] {% endif %}{{ commit.message | split(pat="\n") | first | trim }} ({{ commit.id | truncate(length=7, end="") }}) — {{ commit.author.name }}
+{%- endfor %}
+{% endfor %}
+{% if previous.version %}
+**Full Changelog**: https://github.com/OWNER/REPO/compare/{{ previous.version }}...{{ version }}
+{% endif %}
+"""
+trim = true
+footer = ""
+
+[git]
+conventional_commits = true
+filter_unconventional = false
+split_commits = false
+topo_order = true
+sort_commits = "newest"
+protect_breaking_commits = true
+
+commit_parsers = [
+    { message = "^feat", group = "<!-- 0 -->Features" },
+    { message = "^fix", group = "<!-- 1 -->Bug Fixes" },
+    { message = "^perf", group = "<!-- 2 -->Performance" },
+    { message = "^refactor", group = "<!-- 3 -->Refactor" },
+    { message = "^doc", group = "<!-- 4 -->Documentation" },
+    { message = "^test", group = "<!-- 5 -->Testing" },
+    { message = "^(chore|ci|build|style)", group = "<!-- 6 -->Miscellaneous" },
+    # Fallback — все остальные прямые коммиты тоже попадут в релиз
+    { message = ".*", group = "<!-- 7 -->Other Changes" },
+]

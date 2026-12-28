@@ -1,36 +1,50 @@
 name: Release rlibphonenumber_cli
 
 on:
-  workflow_dispatch: 
+  workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
+
+concurrency:
+  group: release-rlibphonenumber-cli
+  cancel-in-progress: false
 
 jobs:
   get-version:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
     outputs:
       version: ${{ steps.extract.outputs.version }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Extract version
         id: extract
+        shell: bash
         run: |
-          VERSION=$(cargo metadata --format-version=1 | jq -r '.packages[] | select(.name=="rlibphonenumber_cli") | .version')
-          
-          if [ -z "$VERSION" ]; then
-            echo "Error: Could not find version for rlibphonenumber_cli"
+          set -euo pipefail
+          VERSION=$(cargo metadata --format-version=1 --no-deps | jq -er '.packages[] | select(.name=="rlibphonenumber_cli") | .version')
+
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Error: Invalid semver version '$VERSION' for rlibphonenumber_cli"
             exit 1
           fi
-          
+
           echo "Extracted version: $VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
   build:
     needs: get-version
     name: Build ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -41,7 +55,7 @@ jobs:
             ext: ""
           - os: ubuntu-latest
             target: aarch64-unknown-linux-gnu
-            use_cross: true 
+            use_cross: true
             ext: ""
           - os: macos-latest
             target: x86_64-apple-darwin
@@ -62,12 +76,14 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Protoc
-        uses: arduino/setup-protoc@v3
+        uses: arduino/setup-protoc@v3.0.0
         with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          repo-token: ${{ github.token }}
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
@@ -76,48 +92,85 @@ jobs:
 
       - name: Install cross
         if: matrix.use_cross == true
-        uses: taiki-e/install-action@v2
+        uses: taiki-e/install-action@v2.91.12
         with:
           tool: cross
 
       - name: Build binary
         shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          USE_CROSS: ${{ matrix.use_cross }}
         run: |
-          if [ "${{ matrix.use_cross }}" == "true" ]; then
-            cross build --release --target ${{ matrix.target }} -p rlibphonenumber_cli
+          set -euo pipefail
+          if [ "$USE_CROSS" = "true" ]; then
+            cross build --release --locked --target "$TARGET" -p rlibphonenumber_cli
           else
-            cargo build --release --target ${{ matrix.target }} -p rlibphonenumber_cli
+            cargo build --release --locked --target "$TARGET" -p rlibphonenumber_cli
           fi
 
       - name: Prepare artifact
         shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          EXT: ${{ matrix.ext }}
         run: |
+          set -euo pipefail
           mkdir -p dist
-          mv target/${{ matrix.target }}/release/rlibphonenumber_cli${{ matrix.ext }} dist/rpn-${{ matrix.target }}${{ matrix.ext }}
+          mv "target/${TARGET}/release/rlibphonenumber_cli${EXT}" "dist/rpn-${TARGET}${EXT}"
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: binary-${{ matrix.target }}
           path: dist/*
-          retention-days: 1 
+          if-no-files-found: error
+          retention-days: 1
 
   release:
     needs: [get-version, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8.0.2
         with:
           path: release-binaries
-          merge-multiple: true 
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-binaries
+          sha256sum -- ./* > /tmp/SHA256SUMS
+          mv /tmp/SHA256SUMS ./SHA256SUMS
+
+      - name: Generate release notes with git-cliff
+        id: cliff
+        uses: orhun/git-cliff-action@v4.9.1
+        with:
+          config: cliff.toml
+          args: --unreleased --no-exec --strip header --tag-pattern ^rlibphonenumber_cli-v[0-9] --tag rlibphonenumber_cli-v${{ needs.get-version.outputs.version }}
+        env:
+          OUTPUT: release-notes.md
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3.1.1
+        env:
+          RELEASE_VERSION: ${{ needs.get-version.outputs.version }}
         with:
-          tag_name: rlibphonenumber_cli-v${{ needs.get-version.outputs.version }}
-          name: rlibphonenumber_cli v${{ needs.get-version.outputs.version }}
+          tag_name: rlibphonenumber_cli-v${{ env.RELEASE_VERSION }}
+          name: rlibphonenumber_cli v${{ env.RELEASE_VERSION }}
+          target_commitish: ${{ github.sha }}
           files: release-binaries/*
-          generate_release_notes: true
-          draft: false
-          prerelease: false
+          body_path: ${{ steps.cliff.outputs.changelog }}
+          generate_release_notes: false
