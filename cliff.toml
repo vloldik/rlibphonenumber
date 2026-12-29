@@ -18,7 +18,7 @@ footer = ""
 conventional_commits = true
 filter_unconventional = false
 split_commits = false
-topo_order = true
+topo_order = false
 sort_commits = "newest"
 protect_breaking_commits = true
 
