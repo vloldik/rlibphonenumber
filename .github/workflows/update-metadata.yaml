@@ -55,10 +55,10 @@ jobs:
 
       - name: Run Tests using Dagger
         if: steps.check.outputs.changes == 'true'
-        uses: dagger/dagger-for-github@v8.4.1
-        with:
-          version: "v1.0.0"
-          call: test --source . --fuzz-time 60
+        shell: bash
+        run: |
+          set -euo pipefail
+          dagger --progress plain api call test --source . --fuzz-time 60
 
       - name: Create Pull Request
         if: steps.check.outputs.changes == 'true'
