@@ -173,16 +173,19 @@ export class Rlibphonenumber {
             .withExec(["git", "config", "--global", "safe.directory", "*"])
 
         const rawGitStatus: string = await ctr
-            .withExec(["bash", "-c", "git status --porcelain -uno"])
+            .withExec([
+                "git", "status", "--porcelain", "-uno", "--",
+                "resources",
+                "crates/rlibphonenumber/src/generated/metadata",
+                "crates/rlibphonenumber/resources",
+                "crates/rlibphonenumber_macro/resources",
+            ])
             .stdout()
 
-        const gitStatus = rawGitStatus
-            .split('\n')
-            .filter(line => line.trim() !== '' && !line.includes('Cargo.lock'))
-            .join('\n')
+        const gitStatus = rawGitStatus.trim()
 
-        if (gitStatus.trim() === "") {
-            console.log("No tracked changes detected by git. Skipping version bump.");
+        if (gitStatus === "") {
+            console.log("No metadata changes detected by git. Skipping version bump.");
             return ctr;
         }
 
