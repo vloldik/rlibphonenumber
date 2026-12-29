@@ -154,14 +154,25 @@ jobs:
           sha256sum -- ./* > /tmp/SHA256SUMS
           mv /tmp/SHA256SUMS ./SHA256SUMS
 
-      - name: Generate release notes with git-cliff
-        id: cliff
-        uses: orhun/git-cliff-action@v4.9.1
+      - name: Install git-cliff
+        uses: taiki-e/install-action@v2.91.12
         with:
-          config: cliff.toml
-          args: --unreleased --no-exec --strip header --tag-pattern ^rlibphonenumber_cli-v[0-9] --tag rlibphonenumber_cli-v${{ needs.get-version.outputs.version }}
+          tool: git-cliff
+
+      - name: Generate release notes with git-cliff
+        shell: bash
         env:
-          OUTPUT: release-notes.md
+          RELEASE_VERSION: ${{ needs.get-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          git-cliff \
+            --config cliff.toml \
+            --no-exec \
+            --strip header \
+            --unreleased \
+            --tag-pattern '^rlibphonenumber_cli-v[0-9]' \
+            --tag "rlibphonenumber_cli-v${RELEASE_VERSION}" \
+            --output release-notes.md
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3.1.1
@@ -172,5 +183,5 @@ jobs:
           name: rlibphonenumber_cli v${{ env.RELEASE_VERSION }}
           target_commitish: ${{ github.sha }}
           files: release-binaries/*
-          body_path: ${{ steps.cliff.outputs.changelog }}
+          body_path: release-notes.md
           generate_release_notes: false

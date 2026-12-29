@@ -8,7 +8,7 @@ body = """
 {%- endfor %}
 {% endfor %}
 {% if previous.version %}
-**Full Changelog**: https://github.com/OWNER/REPO/compare/{{ previous.version }}...{{ version }}
+**Full Changelog**: https://github.com/vloldik/rlibphonenumber/compare/{{ previous.version }}...{{ version }}
 {% endif %}
 """
 trim = true
@@ -23,6 +23,8 @@ sort_commits = "newest"
 protect_breaking_commits = true
 
 commit_parsers = [
+    { message = "^Merge pull request", skip = true },
+    { message = "^Merge branch", skip = true },
     { message = "^feat", group = "<!-- 0 -->Features" },
     { message = "^fix", group = "<!-- 1 -->Bug Fixes" },
     { message = "^perf", group = "<!-- 2 -->Performance" },
@@ -30,6 +32,5 @@ commit_parsers = [
     { message = "^doc", group = "<!-- 4 -->Documentation" },
     { message = "^test", group = "<!-- 5 -->Testing" },
     { message = "^(chore|ci|build|style)", group = "<!-- 6 -->Miscellaneous" },
-    # Fallback — все остальные прямые коммиты тоже попадут в релиз
     { message = ".*", group = "<!-- 7 -->Other Changes" },
 ]

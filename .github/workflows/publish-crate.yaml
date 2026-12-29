@@ -102,15 +102,27 @@ jobs:
             exit 1
           fi
 
-      - name: Generate release notes with git-cliff
-        id: cliff
+      - name: Install git-cliff
         if: steps.pub_main.outputs.published == 'true'
-        uses: orhun/git-cliff-action@v4.9.1
+        uses: taiki-e/install-action@v2.91.12
         with:
-          config: cliff.toml
-          args: --unreleased --no-exec --strip header --tag-pattern ^v[0-9] --tag v${{ steps.pub_main.outputs.version }}
+          tool: git-cliff
+
+      - name: Generate release notes with git-cliff
+        if: steps.pub_main.outputs.published == 'true'
+        shell: bash
         env:
-          OUTPUT: release-notes.md
+          RELEASE_VERSION: ${{ steps.pub_main.outputs.version }}
+        run: |
+          set -euo pipefail
+          git-cliff \
+            --config cliff.toml \
+            --no-exec \
+            --strip header \
+            --unreleased \
+            --tag-pattern '^v[0-9]' \
+            --tag "v${RELEASE_VERSION}" \
+            --output release-notes.md
 
       - name: Create GitHub Release
         if: steps.pub_main.outputs.published == 'true'
@@ -121,5 +133,5 @@ jobs:
           tag_name: v${{ env.RELEASE_VERSION }}
           name: Release v${{ env.RELEASE_VERSION }}
           target_commitish: ${{ github.sha }}
-          body_path: ${{ steps.cliff.outputs.changelog }}
+          body_path: release-notes.md
           generate_release_notes: false
