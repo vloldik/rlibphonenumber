@@ -2125,7 +2125,7 @@ dependencies = [
 
 [[package]]
 name = "rlibphonenumber"
-version = "2.2.23"
+version = "2.2.24"
 dependencies = [
  "colog",
  "criterion",
@@ -2164,7 +2164,7 @@ dependencies = [
 
 [[package]]
 name = "rlibphonenumber_cli"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "argh",
  "cel",
