@@ -1849,6 +1849,10 @@ fn is_viable_phone_number() {
     assert!(!phone_util.is_viable_phone_number("08-PIZZA"));
     assert!(!phone_util.is_viable_phone_number("8-PIZZA"));
     assert!(!phone_util.is_viable_phone_number("12. March"));
+    // Two digits alone are viable, but not followed by an extension.
+    assert!(!phone_util.is_viable_phone_number("12 ext. 345"));
+    assert!(!phone_util.is_viable_phone_number("12#345"));
+    assert!(phone_util.is_viable_phone_number("123 ext. 345"));
 }
 
 #[test]
