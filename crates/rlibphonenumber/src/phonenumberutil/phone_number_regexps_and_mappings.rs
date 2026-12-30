@@ -217,8 +217,9 @@ impl PhoneNumberRegExpsAndMappings {
     pub(crate) fn new() -> Self {
         let alphanum = fast_cat::concat_str!(VALID_ALPHA_INCL_UPPERCASE, DIGITS);
         let extn_patterns_for_parsing = create_extn_pattern(true);
+        let min_length_phone_number = format!("[{}]{{{}}}", DIGITS, MIN_LENGTH_FOR_NSN);
         let valid_phone_number = format!(
-            "[{}]*(?:[{}{}]*[{}]){{3,}}[{}{}{}{}]*|[{}]{{{}}}",
+            "[{}]*(?:[{}{}]*[{}]){{3,}}[{}{}{}{}]*",
             PLUS_CHARS,
             VALID_PUNCTUATION,
             STAR_SIGN,
@@ -227,8 +228,6 @@ impl PhoneNumberRegExpsAndMappings {
             STAR_SIGN,
             VALID_ALPHA,
             DIGITS,
-            DIGITS,
-            MIN_LENGTH_FOR_NSN,
         );
 
         let rfc3966_phone_digit = format!("([{}]|{})", DIGITS, RFC3966_VISUAL_SEPARATOR);
@@ -269,9 +268,10 @@ impl PhoneNumberRegExpsAndMappings {
                 .unwrap(),
             separator_pattern: Regex::new(&format!("[{}]+", VALID_PUNCTUATION)).unwrap(),
             extn_pattern: Regex::new(&format!("(?i)(?:{})$", extn_patterns_for_parsing)).unwrap(),
+            // An extension is only allowed after the longer form, not after two digits.
             valid_phone_number_pattern_fullmatch: Regex::new(&format!(
-                "(?i)^(?:{})(?:{})?$",
-                valid_phone_number, extn_patterns_for_parsing
+                "(?i)^(?:{}|{}(?:{})?)$",
+                min_length_phone_number, valid_phone_number, extn_patterns_for_parsing
             ))
             .unwrap(),
             valid_alpha_phone_pattern_fullmatch: Regex::new("^(?:.*?[A-Za-z]){3}.*$").unwrap(),
